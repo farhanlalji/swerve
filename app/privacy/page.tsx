@@ -1,23 +1,26 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CONSENT_VERSION } from "@/lib/validate";
-import DeleteMyData from "@/components/DeleteMyData";
+import { CONTROLLER } from "@/lib/controller";
 
 export const metadata: Metadata = { title: "Privacy · Swerve" };
 
-const CONTROLLER = "Farhan Lalji";
-const CONTACT = process.env.NEXT_PUBLIC_PRIVACY_CONTACT || "[privacy contact email]";
-const UPDATED = "15 November 2026";
+const missing = (v: string, label: string) => v || `[${label}]`;
 
 export default function Privacy() {
   return (
     <main className="prose">
-      <span className="eyebrow">Consent version {CONSENT_VERSION} · Updated {UPDATED}</span>
+      <span className="eyebrow">Consent version {CONSENT_VERSION}</span>
       <h1>Privacy notice</h1>
-      <p>Swerve is a study of how people make moral decisions. It is part of Raylrode (raylrode.com). This notice explains what we collect, why, who we share it with and what you can do about it.</p>
+      <p>Swerve is a research study about how people make moral decisions. This notice explains who is responsible for your data, what we collect and why.</p>
 
-      <h2>Who is responsible</h2>
-      <p>The data controller is {CONTROLLER}, trading as Raylrode, in London, United Kingdom. For anything about your data, email <a href={`mailto:${CONTACT}`}>{CONTACT}</a>.</p>
+      <h2>Who we are</h2>
+      <p>
+        The data controller is {missing(CONTROLLER.name, "controller name")}, registered with the UK Information Commissioner&apos;s Office (ICO)
+        under registration number <b>{missing(CONTROLLER.icoNumber, "ICO registration number")}</b>. You can check this entry on the{" "}
+        <a href="https://ico.org.uk/ESDWebPages/Search" target="_blank" rel="noopener noreferrer">ICO register of fee payers</a>.
+        Contact: {missing(CONTROLLER.contact, "privacy contact email")}.
+      </p>
 
       <h2>What we collect</h2>
       <ul>
@@ -26,35 +29,23 @@ export default function Privacy() {
         <li>Your approximate country and region, worked out from your connection when you start. We never store your IP address.</li>
         <li>Your device&apos;s time zone, language setting, and whether it has a touchscreen.</li>
       </ul>
-      <p>We don&apos;t collect your name or email address. Your nickname stays on your device and in the challenge links you choose to share. We don&apos;t store it with your answers. Your answers are linked only to a random ID kept on your device.</p>
-      <p>Your choices may reveal your moral or philosophical views. The law treats philosophical beliefs as special category data, so we only collect them with your explicit consent.</p>
+      <p>Your nickname stays on your device and in the challenge links you choose to share. We don&apos;t store it with your answers.</p>
 
-      <h2>How we use it</h2>
-      <ul>
-        <li><b>Research.</b> To study how moral choices vary between people and places. Published results are aggregate statistics only.</li>
-        <li><b>Anonymised datasets for partners.</b> We may share or license anonymised datasets to research, education and technology partners, including organisations that build or evaluate AI systems. This may be paid. Before any dataset leaves us, we remove the random ID and reduce location to country level, so no answer can be traced back to you. Partners must agree not to try to identify anyone.</li>
-      </ul>
-      <p>We never sell or share data that could identify you, and we don&apos;t use your answers for advertising.</p>
+      <h2>Why, and our lawful basis</h2>
+      <p>To study how moral choices vary between people and places. Our lawful basis is your consent, which you give before the first dilemma. Results are published only as aggregate statistics that cannot identify you.</p>
 
-      <h2>Lawful basis</h2>
-      <p>Your consent (UK GDPR Article 6(1)(a)), and your explicit consent for anything that reveals philosophical beliefs (Article 9(2)(a)). You give it by ticking the box before you start, and you can withdraw it at any time.</p>
-
-      <h2>Who handles it for us</h2>
-      <ul>
-        <li><b>Supabase</b> stores the data in a database in London.</li>
-        <li><b>Vercel</b> hosts the site. Our servers run in London. Vercel is a US company, and any access from outside the UK is covered by UK-approved safeguards.</li>
-        <li>If ads are shown, they appear only on results screens, are not personalised, and don&apos;t receive your answers.</li>
-      </ul>
-
-      <h2>How long we keep it</h2>
-      <p>We keep your answers for up to 5 years from when you take part, then delete them. Anonymised datasets already shared with partners can&apos;t be recalled, but they contain nothing that identifies you.</p>
+      <h2>Where it is kept and for how long</h2>
+      <p>Answers are stored in a database hosted in the UK (Supabase, London region). They are linked only to a random ID held on your device, not to your name or email. We keep research data for {CONTROLLER.retention}, then delete it.</p>
 
       <h2>Your rights</h2>
-      <p>You must be 18 or over to take part. You can stop at any time. You have the right to see the data we hold about you, have it corrected or deleted, and withdraw your consent. The quickest way to delete your answers is the button below, on the device you played on. Otherwise email <a href={`mailto:${CONTACT}`}>{CONTACT}</a> with the date and rough time you played.</p>
-      <p>If you&apos;re unhappy with how we handle your data, you can complain to the Information Commissioner&apos;s Office at <a href="https://ico.org.uk/make-a-complaint/">ico.org.uk</a>.</p>
+      <p>You must be 18 or over to take part, and you can stop at any time. You can delete all your answers yourself from your results page with <b>Delete my data</b>. You also have rights to access, correct and object to the use of your data: contact {missing(CONTROLLER.contact, "privacy contact email")}.</p>
+      <p>If you are unhappy with how we handle your data, you can complain to the <a href="https://ico.org.uk/make-a-complaint/" target="_blank" rel="noopener noreferrer">ICO</a>.</p>
 
-      <h2>Delete my data</h2>
-      <DeleteMyData />
+      <h2>Cookies and storage</h2>
+      <p>Swerve uses your browser&apos;s local storage only to run the game: your progress, results and the friends whose links you open. Swerve itself sets no tracking or advertising cookies.</p>
+
+      <h2>Advertising</h2>
+      <p>Ads are not switched on. If that changes, they will appear only on results screens, we will update this notice first, and we will ask for your consent before any advertising cookies are used.</p>
 
       <p><Link href="/">Back to Swerve</Link></p>
     </main>

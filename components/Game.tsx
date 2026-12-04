@@ -73,7 +73,21 @@ function useSync() {
     return () => window.removeEventListener("pagehide", onHide);
   }, [flush]);
 
-  return { register, record, online };
+  /** Erase this participant's data on the server, then forget everything on this device. */
+  const erase = useCallback(async (): Promise<boolean> => {
+    if (part.current) {
+      try {
+        const res = await fetch("/api/participants/delete", { method: "POST", headers: { "content-type": "application/json" },
+          body: JSON.stringify({ id: part.current.id, token: part.current.token }) });
+        if (!res.ok) return false;
+      } catch { return false; }
+    }
+    Object.values(K).forEach(k => { try { localStorage.removeItem(k); } catch { /* ignore */ } });
+    part.current = null; queue.current = []; setOnline("idle");
+    return true;
+  }, []);
+
+  return { register, record, online, erase };
 }
 
 /* ---------- Main component ---------- */
@@ -153,7 +167,12 @@ export default function Game({ challengeCode }: { challengeCode?: string }) {
         <Play key={`${mode}-${pos}`} t={seq[pos]} pos={pos} total={seq.length} actRight={actRight} onDecide={decide}
           canFinish={mode === "deeper" && pos >= DEEPER_MIN} onFinish={finishDeeper} />
       )}
-      {view === "profile" && me && <Profile me={me} deeper={deeper} friends={friends} onDeeper={startDeeper} onCircle={() => setView("compare")} />}
+      {view === "profile" && me && <Profile me={me} deeper={deeper} friends={friends} onDeeper={startDeeper} onCircle={() => setView("compare")}
+        onErase={async () => {
+          const ok = await sync.erase();
+          if (ok) { setMe(null); setFriends([]); setDeeper(null); setDemo({ nick: "", age: "", gender: "", nationality: "", residence: "" }); setConsent(false); setStep(0); setView("onboard"); }
+          return ok;
+        }} />}
       {view === "compare" && me && <Compare me={me} friend={challenger || friends[friends.length - 1] || null} friends={friends}
         onProfile={() => setView("profile")} onDeeper={startDeeper} />}
       {view !== "play" && <Status state={sync.online} />}
@@ -214,7 +233,7 @@ function Onboard(p: {
         <p className="note">Swipe directions are randomised per player, so check the arrows.</p>
         <label className="consent" htmlFor="consent">
           <input type="checkbox" id="consent" checked={p.consent} onChange={e => p.setConsent(e.target.checked)} />
-          <span>I&apos;m 18 or over. I explicitly agree that my answers, which may reveal my moral views, plus response times, approximate location, device time zone and language, and any profile questions I answer, can be used for research and shared with partners in anonymised form, as set out in the <Link href="/privacy">privacy notice</Link>. I can stop or delete my data at any time.</span>
+          <span>I&apos;m 18 or over and agree that my anonymous answers, response times, approximate location, device time zone and language, and any profile questions I choose to answer can be used for research, as described in the <Link href="/privacy">privacy notice</Link>. I can stop at any time.</span>
         </label>
         <button className="primary" disabled={!p.consent} onClick={() => next()}>Get started</button>
       </>}
@@ -355,7 +374,25 @@ function TypeBars({ types }: { types: DeeperMetrics["types"] }) {
   ))}</div>;
 }
 
-function Profile({ me, deeper, friends, onDeeper, onCircle }: { me: Shared; deeper: DeeperMetrics | null; friends: Friend[]; onDeeper: () => void; onCircle: () => void }) {
+function EraseBox({ onErase }: { onErase: () => Promise<boolean> }) {
+  const [stage, setStage] = useState<"idle" | "confirm" | "busy" | "error">("idle");
+  if (stage === "idle") return <button className="link" onClick={() => setStage("confirm")}>Delete my data</button>;
+  return (
+    <div className="panel">
+      <h3>Delete your data?</h3>
+      <p className="note">This permanently erases every answer you&apos;ve given and your profile answers from the study, and clears Swerve from this device. It can&apos;t be undone.</p>
+      {stage === "error" && <p className="error">That didn&apos;t go through. Check your connection and try again.</p>}
+      <div className="row">
+        <button className="primary" disabled={stage === "busy"} onClick={async () => { setStage("busy"); if (!(await onErase())) setStage("error"); }}>
+          {stage === "busy" ? "Deleting…" : "Delete everything"}
+        </button>
+        <button onClick={() => setStage("idle")}>Keep my data</button>
+      </div>
+    </div>
+  );
+}
+
+function Profile({ me, deeper, friends, onDeeper, onCircle, onErase }: { me: Shared; deeper: DeeperMetrics | null; friends: Friend[]; onDeeper: () => void; onCircle: () => void; onErase: () => Promise<boolean> }) {
   const m = coreMetrics(me.bits);
   const gap = (a: number | null, b: number | null) => (a === null || b === null ? "–" : `${a}% vs ${b}%`);
   const small = { fontSize: 22, whiteSpace: "nowrap" as const };
@@ -392,6 +429,7 @@ function Profile({ me, deeper, friends, onDeeper, onCircle }: { me: Shared; deep
       )}
       <div className="row"><button className="primary" onClick={onDeeper}>{deeper ? "Play deeper dilemmas again" : "Deeper dilemmas"}</button></div>
       <p className="note">{DEEPER_LEN} cards that add uncertainty, blame and ten kinds of people. Your deeper score unlocks after {DEEPER_MIN}.</p>
+      <EraseBox onErase={onErase} />
     </>
   );
 }

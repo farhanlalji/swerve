@@ -11,9 +11,10 @@ A swipe-based trolley-problem study. Players swipe through 20 balanced dilemmas,
 | `/` | Onboarding → core 20 → profile → deeper dilemmas |
 | `/c/<code>` | Challenge link. Shows "<nick> challenged you" with a share preview image, then compares answers |
 | `/research` | Researcher view (password: `RESEARCH_KEY`): cell-by-cell results and CSV export |
-| `/privacy` | Privacy notice, with a button that deletes this device's data |
+| `/privacy` | Privacy notice (draft: review before launch) |
 | `/api/participants` | Registers a participant and returns a signed token. Country and region come from Vercel's edge headers. The IP is never stored |
 | `/api/responses` | Saves swipes in batches. Retries are idempotent |
+| `/api/participants/delete` | Self-serve erasure: deletes the participant and all their responses |
 | `/api/export` | JSON or CSV export for researchers |
 | `/api/og` | 1200×630 share image for WhatsApp, iMessage and LinkedIn previews |
 
@@ -37,6 +38,10 @@ A swipe-based trolley-problem study. Players swipe through 20 balanced dilemmas,
    - `RESEARCH_KEY`: a long password for `/research`
    - `NEXT_PUBLIC_SITE_URL`: e.g. `https://swerve.app`
    - `NEXT_PUBLIC_PRIVACY_CONTACT`: the email for data requests
+   - `NEXT_PUBLIC_CONTROLLER_NAME` and `NEXT_PUBLIC_ICO_NUMBER`: shown on `/privacy`
+   - `NEXT_PUBLIC_RETENTION`: how long you keep research data
+
+   `NEXT_PUBLIC_` values are built into the pages, so redeploy after changing them (Deployments → ⋯ → Redeploy).
 3. **Domain.** Add your domain in Vercel → Settings → Domains and follow the DNS instructions.
 4. **Ads (later).** Once AdSense approves the site, set `NEXT_PUBLIC_ADSENSE_CLIENT` and `NEXT_PUBLIC_ADSENSE_SLOT`. Until then a house ad shows. Ads appear only on results screens, never beside a dilemma.
 
@@ -54,16 +59,8 @@ npm run typecheck && npm run build
 
 ## Before public launch
 
-- [x] Privacy notice: controller, processors, 5-year retention, ICO complaints, licensing of anonymised data (consent version `2026-11-v2`)
-- [x] "Delete my data" button on `/privacy`, using the participant id and token stored on the device
-- [ ] Set `NEXT_PUBLIC_PRIVACY_CONTACT` in Vercel and redeploy (it is fixed at build time)
-- [ ] Pay the ICO data protection fee if it applies
+- [ ] Review `/privacy` with your data protection contact and fill in the contact email
+- [x] ICO registration (add the number as `NEXT_PUBLIC_ICO_NUMBER`)
 - [ ] Get ethics approval if results will be published (data collected before approval may not be usable)
-- [ ] Soft launch with one group: check completion, attention-check pass rate and share rate
-- [ ] On launch day, delete test rows created before the launch date
-
-## Data commitments to keep
-
-- **Partner datasets:** only participants with `consent_version` `2026-11-v2` or later. Drop `id`/`participant`, `client_id`, `session_id`, `run_id`, `ip_region` and `timezone`, keeping location to country level. Partners must agree not to re-identify anyone.
-- **Retention:** delete answers more than 5 years old, e.g. once a year:
-  `delete from participants where created_at < now() - interval '5 years';` (their responses go with them)
+- [ ] Soft launch with one class: check completion, attention-check pass rate and share rate
+- [x] Self-serve "Delete my data" on the results page
